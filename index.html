@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>重量戰記 完整版</title>
+  
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+  <style>
+    @keyframes shake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-4px) rotate(-1deg); } 40% { transform: translateX(4px) rotate(1deg); } 60% { transform: translateX(-2px) rotate(-1deg); } 80% { transform: translateX(2px) rotate(1deg); } }
+    .animate-shake { animation: shake 0.3s ease-in-out; }
+    @keyframes bounce-short { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+    .animate-bounce-short { animation: bounce-short 0.5s ease-in-out; }
+    @keyframes float-up { 0% { opacity: 0; transform: translateY(5px) scale(0.8); } 20% { opacity: 1; transform: translateY(0) scale(1.1); } 80% { opacity: 1; transform: translateY(-15px) scale(1); } 100% { opacity: 0; transform: translateY(-20px) scale(0.8); } }
+    .animate-float-up { animation: float-up 1s forwards ease-out; }
+    @keyframes fade-in { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: translateY(0); } }
+    .animate-fade-in { animation: fade-in 0.3s ease-out; }
+    @keyframes tear-drop { 0% { transform: translateY(0) scale(1); opacity: 0.8; } 100% { transform: translateY(20px) scale(0.5); opacity: 0; } }
+    .animate-tear { animation: tear-drop 1s infinite ease-in; }
+    .animate-tear-delayed { animation: tear-drop 1s infinite 0.5s ease-in; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-black m-0 p-0 overflow-hidden">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useRef } = React;
+
+    const level1Questions = [
+      { id: '1-1', image: 'https://drive.google.com/thumbnail?id=1BUXYDjKkCIJHvyOmWGXcItW8V3FSfoEE&sz=w800', question: 'Which one is heavy?', expectedAnswer: 'The apple is heavy.' },
+      { id: '1-2', image: 'https://drive.google.com/thumbnail?id=1NZCyiOY5-y4wsol2nNvj10bq5LFyHFd-&sz=w800', question: 'Which one is heavy?', expectedAnswer: 'The blue apple is heavy.' },
+      { id: '1-3', image: 'https://drive.google.com/thumbnail?id=1vzccm0MaIgCFQFa5nfUxYm_MCtj3DWL1&sz=w800', question: 'Which one is heavy?', expectedAnswer: 'The blue apple is heavy.' },
+      { id: '1-4', image: 'https://drive.google.com/thumbnail?id=1t8qfKv4Eax9CORjTQBavbq3rDR5k0BDf&sz=w800', question: 'Which one is heavy?', expectedAnswer: 'The green banana is heavy.' },
+      { id: '1-5', image: 'https://drive.google.com/thumbnail?id=12Oddf24WxKNIFVRFGJi-6SeiZEJFurt8&sz=w800', question: 'Which one is heavy?', expectedAnswer: 'The green banana is heavy.' },
+      { id: '1-6', image: 'https://drive.google.com/thumbnail?id=1co1YlynzDkNKtgljyNME1BicmMIpeoaa&sz=w800', question: 'Which one is heavy?', expectedAnswer: 'The yellow banana is heavy.' },
+      { id: '1-7', image: 'https://drive.google.com/thumbnail?id=1LLDGsuhWhMwGvGZAZym7JTGv2IsELAKi&sz=w800', question: 'Which one is light?', expectedAnswer: 'The banana is light.' },
+      { id: '1-8', image: 'https://drive.google.com/thumbnail?id=1rNYFnsuuEc73Z3m-DICF9GimzwXSXCxF&sz=w800', question: 'Which one is light?', expectedAnswer: 'The blue banana is light.' },
+      { id: '1-9', image: 'https://drive.google.com/thumbnail?id=18xSipmYE5lQMBL2VkCrRP1AgbBJRLx2Q&sz=w800', question: 'Which one is light?', expectedAnswer: 'The green apple is light.' },
+      { id: '1-10', image: 'https://drive.google.com/thumbnail?id=1MZRR1QOmF_Um7Fq1H3xnax6lbJo99mWo&sz=w800', question: 'Which one is light?', expectedAnswer: 'The red banana is light.' },
+      { id: '1-11', image: 'https://drive.google.com/thumbnail?id=1kTxDUkM7DQ7KceTW0_A70CIUE_OTchHZ&sz=w800', question: 'Which one is light?', expectedAnswer: 'The yellow apple is light.' },
+      { id: '1-12', image: 'https://drive.google.com/thumbnail?id=11vC6sjKtbxEjRptFRKj_NUgTAtXv6QFj&sz=w800', question: 'Which one is light?', expectedAnswer: 'The yellow banana is light.' }
+    ];
+
+    const level2Questions = [
+      { id: '2-1', image: 'https://drive.google.com/thumbnail?id=12T09IWxbVuHfpsIK5A5x2nmkgUF3J-a4&sz=w800', question: 'How heavy is it?', expectedAnswer: 'It is three kilograms.' },
+      { id: '2-2', image: 'https://drive.google.com/thumbnail?id=1Ayyz4GVGxOJeqgwNh01kXrz-ORez0CQ2&sz=w800', question: 'How heavy is it?', expectedAnswer: 'It is four kilograms.' },
+      { id: '2-3', image: 'https://drive.google.com/thumbnail?id=1YLW2Kclzz1906tAd16PIhp87dcnaP2de&sz=w800', question: 'How heavy is it?', expectedAnswer: 'It is five kilograms.' },
+      { id: '2-4', image: 'https://drive.google.com/thumbnail?id=1BKm92-wEYe8NSWGJWb2jQFVG-03FEukw&sz=w800', question: 'How heavy is it?', expectedAnswer: 'It is six kilograms.' },
+      { id: '2-5', image: 'https://drive.google.com/thumbnail?id=1lR8BNRaHsYW9qWz1thLrMzwhbYMWBiNe&sz=w800', question: 'How heavy is it?', expectedAnswer: 'It is seven kilograms.' },
+      { id: '2-6', image: 'https://drive.google.com/thumbnail?id=1iljNEPtoI22ABHawo23l3TaIp5XSqvRe&sz=w800', question: 'How heavy is it?', expectedAnswer: 'It is eight kilograms.' },
+      { id: '2-7', image: 'https://drive.google.com/thumbnail?id=14OQlt1OoBU38dxp-cxf8GnrmpiNBZH8M&sz=w800', question: 'How heavy is it?', expectedAnswer: 'It is nine kilograms.' }
+    ];
+
+    const GAS_URL = "https://script.google.com/macros/s/AKfycbx8ZqZt-Fi_Kx8lB9L1UWnpkJFJFBlIEhX8Dc1N89OEbzr0oc8aGnczcpOa12UTsXl0/exec";
+
+    const THEMES = {
+      1: {
+        maxHp: 145, title: "Level 1", bossName: "重力魔王 加勒圖斯", bgRadial: "from-red-900/20",
+        bossGlow: "bg-red-600", bossFireColor: "text-orange-500", bossIcon: "ph-skull", bossIconColor: "text-red-500",
+        bossIconDropShadow: "drop-shadow-[0_0_10px_red] md:drop-shadow-[0_0_20px_red]", bossNameColor: "text-red-500",
+        bossHpColor: "text-red-400/80", dmgColor: "text-red-400", hpBarHigh: "from-red-700 to-red-500", hpBarLow: "from-red-900 to-red-600",
+        headerBorder: "border-red-900/50", micBgListen: "bg-red-700 border-red-500 shadow-[0_0_20px_rgba(239,68,68,0.6)]",
+        micBgIdle: "bg-slate-950 border-red-700 hover:border-red-500 hover:scale-105 shadow-[0_0_15px_rgba(220,38,38,0.3)]",
+        micIconColor: "text-red-500 group-hover:text-red-400", micPulseBorder: "border-red-500/50",
+        transcriptBg: "bg-red-900/10 border-red-900/50", transcriptTextColor: "text-red-300", errorBg: "bg-red-950/50 border-red-900 text-red-400",
+        perfectGlow: "from-amber-900/30", perfectIcon: "text-yellow-400", perfectBossBg: "bg-yellow-500", perfectBossIcon: "text-slate-600",
+        failBg: "bg-red-900", failIcon: "text-red-500 drop-shadow-[0_0_15px_red]",
+        successMsg: "🎯 完美討伐！火力全開將魔王能量徹底打爆！", failMsg: "⚠️ 成功擊退魔王，但傷害略顯不足。下次自己唸出來吧！"
+      },
+      2: {
+        maxHp: 68, title: "Level 2", bossName: "質量霸主 泰坦", bgRadial: "from-fuchsia-900/20",
+        bossGlow: "bg-fuchsia-600", bossFireColor: "text-rose-500", bossIcon: "ph-alien", bossIconColor: "text-fuchsia-500",
+        bossIconDropShadow: "drop-shadow-[0_0_10px_fuchsia] md:drop-shadow-[0_0_20px_fuchsia]", bossNameColor: "text-fuchsia-500",
+        bossHpColor: "text-fuchsia-400/80", dmgColor: "text-fuchsia-400", hpBarHigh: "from-fuchsia-700 to-rose-500", hpBarLow: "from-rose-900 to-rose-600",
+        headerBorder: "border-fuchsia-900/50", micBgListen: "bg-fuchsia-700 border-fuchsia-500 shadow-[0_0_20px_rgba(217,70,239,0.6)]",
+        micBgIdle: "bg-slate-950 border-fuchsia-700 hover:border-fuchsia-500 hover:scale-105 shadow-[0_0_15px_rgba(217,70,239,0.3)]",
+        micIconColor: "text-fuchsia-500 group-hover:text-fuchsia-400", micPulseBorder: "border-fuchsia-500/50",
+        transcriptBg: "bg-fuchsia-900/10 border-fuchsia-900/50", transcriptTextColor: "text-fuchsia-300", errorBg: "bg-fuchsia-950/50 border-fuchsia-900 text-fuchsia-400",
+        perfectGlow: "from-amber-900/30", perfectIcon: "text-yellow-400", perfectBossBg: "bg-yellow-500", perfectBossIcon: "text-slate-600",
+        failBg: "bg-fuchsia-900", failIcon: "text-fuchsia-500 drop-shadow-[0_0_15px_fuchsia]",
+        successMsg: "🎯 討伐成功！你成功擊敗了霸主！", failMsg: "⚠️ 霸主帶著殘血逃跑了！再試一次挑戰通關吧！"
+      }
+    };
+
+    function App() {
+      const [gameState, setGameState] = useState('start'); 
+      const [activeLevel, setActiveLevel] = useState(1);
+      const [playerName, setPlayerName] = useState('');
+      const [score, setScore] = useState(0);
+      const [streak, setStreak] = useState(0);
+      const [gameQuestions, setGameQuestions] = useState([]);
+      const [currentIndex, setCurrentIndex] = useState(0);
+      
+      const [isListening, setIsListening] = useState(false);
+      const [transcript, setTranscript] = useState('');
+      const [feedback, setFeedback] = useState('idle'); 
+      const [speechError, setSpeechError] = useState('');
+      const [addedScore, setAddedScore] = useState(0);
+      const [isAttacking, setIsAttacking] = useState(false);
+      
+      const [isHelpMode, setIsHelpMode] = useState(false);
+      const [helpCount, setHelpCount] = useState(0);
+      const [testStatus, setTestStatus] = useState('idle'); 
+
+      const [isLevel2Unlocked, setIsLevel2Unlocked] = useState(() => {
+        try { return localStorage.getItem('starScale_level2') === 'unlocked'; } catch (e) { return false; }
+      });
+      const [isGameCleared, setIsGameCleared] = useState(() => {
+        try { return localStorage.getItem('starScale_cleared') === 'true'; } catch (e) { return false; }
+      });
+
+      const hasSentDataRef = useRef(false);
+      const stateRef = useRef({ currentIndex, isHelpMode, helpCount, streak, gameQuestions, gameState, isListening, feedback, testStatus });
+      const recognitionRef = useRef(null);
+      const transcriptRef = useRef('');
+      const isMatchedRef = useRef(false);
+
+      // ✨ 用於強制作 Safari 原生綁定的 Ref
+      const testMicBtnRef = useRef(null);
+      const gameMicBtnRef = useRef(null);
+
+      useEffect(() => {
+        stateRef.current = { currentIndex, isHelpMode, helpCount, streak, gameQuestions, gameState, isListening, feedback, testStatus };
+      }, [currentIndex, isHelpMode, helpCount, streak, gameQuestions, gameState, isListening, feedback, testStatus]);
+
+      useEffect(() => {
+        if (gameState === 'end') {
+          const t = THEMES[activeLevel];
+          const isPerfect = score >= t.maxHp;
+
+          if (activeLevel === 1 && isPerfect) {
+            setIsLevel2Unlocked(true);
+            try { localStorage.setItem('starScale_level2', 'unlocked'); } catch (e) {} 
+          }
+          if (activeLevel === 2 && isPerfect) {
+            setIsGameCleared(true);
+            try { localStorage.setItem('starScale_cleared', 'true'); } catch (e) {} 
+          }
+
+          if (!hasSentDataRef.current && GAS_URL) {
+            hasSentDataRef.current = true; 
+            const dataPayload = {
+              playerName: playerName,
+              level: `Level ${activeLevel}`,
+              score: score,
+              isPerfect: isPerfect
+            };
+            
+            fetch(GAS_URL, {
+              method: 'POST',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify(dataPayload)
+            })
+            .then(() => console.log('成績已透過 API 成功儲存！'))
+            .catch(err => console.error('成績傳送失敗：', err));
+          }
+        }
+      }, [gameState, score, activeLevel]);
+
+      const selectLevelAndTest = (level) => {
+        if (!playerName.trim()) {
+          alert("⚠️ 系統警告：請輸入守護者代號！");
+          return;
+        }
+        if (playerName.trim().toUpperCase() === 'VIP') {
+          setIsLevel2Unlocked(true);
+          setIsGameCleared(true);
+          try { 
+            localStorage.setItem('starScale_level2', 'unlocked'); 
+            localStorage.setItem('starScale_cleared', 'true');
+          } catch(e){}
+        } else if (level === 2 && !isLevel2Unlocked) {
+          alert("⚠️ 系統警告：必須先完美擊敗第一關的重力魔王，才能挑戰質量霸主！");
+          return;
+        }
+
+        setActiveLevel(level);
+        setGameState('mic_test');
+        setTestStatus('idle');
+        setTranscript('');
+        setSpeechError('');
+      };
+
+      // 🌟 Safari 終極破解：聲東擊西強制索取權限 (測試畫面)
+      useEffect(() => {
+        const btn = testMicBtnRef.current;
+        if (gameState === 'mic_test' && btn) {
+          const handleNativeTest = (e) => {
+            e.preventDefault();
+            if (stateRef.current.testStatus === 'testing') return;
+
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRecognition) {
+              setTestStatus('error');
+              setSpeechError('設備不支援語音辨識，建議使用 Chrome 瀏覽器。');
+              return;
+            }
+
+            const testRec = new SpeechRecognition();
+            testRec.lang = 'en-US'; 
+            testRec.interimResults = false;
+            testRec.maxAlternatives = 1;
+
+            testRec.onresult = (event) => {
+              let text = event.results[0][0].transcript;
+              text = text.replace(/\bkgs?\b/gi, 'kilograms').replace(/(\d)\s*kgs?/gi, '$1 kilograms');
+              setTranscript(text);
+              setTestStatus('success');
+              playDing();
+            };
+
+            testRec.onerror = (event) => {
+              setTestStatus('error');
+              console.error("Mic Test Error:", event.error);
+              if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+                setSpeechError('⚠️ Safari 或系統拒絕了麥克風權限！請點擊網址列大小A (aA) 允許麥克風。');
+              } else if (event.error === 'no-speech') {
+                setSpeechError('沒有偵測到聲音，請靠近再試一次。');
+              } else {
+                setSpeechError(`通訊異常 (${event.error})，請重試。`);
+              }
+            };
+
+            testRec.onend = () => { setTestStatus((prev) => prev === 'testing' ? 'idle' : prev); };
+
+            // 【核心破解魔法】：先呼叫 getUserMedia 逼迫 Safari 彈出「允許麥克風」視窗
+            if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+              navigator.mediaDevices.getUserMedia({ audio: true })
+                .then((stream) => {
+                  // 拿到權限後，立刻關掉串流，釋放硬體給語音辨識
+                  stream.getTracks().forEach(track => track.stop());
+                  
+                  try { 
+                    testRec.start(); 
+                    setTestStatus('testing');
+                    setTranscript('');
+                    setSpeechError('');
+                  } catch (err) {
+                    console.error("Safari Start Error:", err);
+                    setTestStatus('error');
+                    setSpeechError('無法啟動麥克風，請確認 Safari 權限設定。');
+                  }
+                })
+                .catch((mediaErr) => {
+                  console.error("getUserMedia 遭拒:", mediaErr);
+                  setTestStatus('error');
+                  setSpeechError('⚠️ Safari 封鎖了麥克風！請點擊網址列大小A (aA) 允許麥克風。');
+                });
+            } else {
+              // 若設備不支援 getUserMedia，則直接啟動
+              try { 
+                testRec.start(); 
+                setTestStatus('testing');
+                setTranscript('');
+                setSpeechError('');
+              } catch (err) {
+                setTestStatus('error');
+                setSpeechError('無法啟動麥克風。');
+              }
+            }
+          };
+
+          btn.addEventListener('click', handleNativeTest);
+          btn.addEventListener('touchstart', handleNativeTest, {passive: false});
+          
+          return () => {
+            btn.removeEventListener('click', handleNativeTest);
+            btn.removeEventListener('touchstart', handleNativeTest);
+          };
+        }
+      }, [gameState]);
+
+      const enterGame = () => {
+        const sourceQuestions = activeLevel === 1 ? level1Questions : level2Questions;
+        const shuffled = [...sourceQuestions];
+        for (let i = shuffled.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+        }
+        
+        setGameQuestions(shuffled);
+        setCurrentIndex(0);
+        setScore(0);
+        setStreak(0);
+        setGameState('playing');
+        hasSentDataRef.current = false;
+        resetTurn();
+      };
+
+      const resetTurn = () => {
+        setFeedback('idle');
+        setTranscript('');
+        transcriptRef.current = '';
+        isMatchedRef.current = false;
+        setIsHelpMode(false);
+        setHelpCount(0);
+        setAddedScore(0);
+        setIsAttacking(false);
+      };
+
+      const evaluateMatch = (spokenText, expectedText) => {
+        if (!spokenText || !expectedText) return false;
+        const cleanStr = (str) => str.toLowerCase().replace(/[.,?!]/g, '').trim();
+        let spokenClean = cleanStr(spokenText);
+        const expectedClean = cleanStr(expectedText);
+
+        spokenClean = spokenClean.replace(/kilo grams?/g, 'kilograms')
+                                 .replace(/kill o grams?/g, 'kilograms')
+                                 .replace(/kill a grams?/g, 'kilograms')
+                                 .replace(/key low grams?/g, 'kilograms')
+                                 .replace(/chi lo grams?/g, 'kilograms')
+                                 .replace(/hero grams?/g, 'kilograms')
+                                 .replace(/kilo ground/g, 'kilograms')
+                                 .replace(/kilo grass/g, 'kilograms')
+                                 .replace(/\bkgs?\b/g, 'kilograms')
+                                 .replace(/(\d)kgs?/g, '$1 kilograms');
+
+        if (spokenClean === expectedClean) return true;
+
+        const getEditDistance = (a, b) => {
+          if(!a) return b.length;
+          if(!b) return a.length;
+          const matrix = [];
+          for(let i = 0; i <= b.length; i++){ matrix[i] = [i]; }
+          for(let j = 0; j <= a.length; j++){ matrix[0][j] = j; }
+          for(let i = 1; i <= b.length; i++){
+            for(let j = 1; j <= a.length; j++){
+              if(b.charAt(i-1) === a.charAt(j-1)){
+                matrix[i][j] = matrix[i-1][j-1];
+              } else {
+                matrix[i][j] = Math.min(matrix[i-1][j-1] + 1, Math.min(matrix[i][j-1] + 1, matrix[i-1][j] + 1));
+              }
+            }
+          }
+          return matrix[b.length][a.length];
+        };
+
+        const expectedWords = expectedClean.split(' ').filter(w => w.length > 0);
+        const spokenWords = spokenClean.split(' ').filter(w => w.length > 0);
+        let matchCount = 0;
+
+        const aliases = {
+          'how': ['hows', 'hall', 'hole', 'house'],
+          'heavy': ['happy', 'have', 'hevy', 'henry', 'having', 'ivy', 'heavily', 'navy'],
+          'it': ['is', 'eat', 'at', 'its', 'has'],
+          'is': ['it', 'its', 'has', 'yes', 'this', 'eat'],
+          'three': ['tree', 'free', 'see', 'sweet', '3', 'street', 'treat', 'there'],
+          'four': ['for', 'fall', 'full', 'phone', '4', 'fault', 'fold', 'force'],
+          'five': ['fine', 'fight', 'file', 'fire', '5', 'wife', 'life', 'find'],
+          'six': ['sex', 'sick', 'sits', 'seeds', '6', 'fixed', 'sticks', 'seats'],
+          'seven': ['save', 'heaven', 'second', '7', 'eleven'],
+          'eight': ['ate', 'a', 'hey', 'egg', '8', 'it', 'h'],
+          'nine': ['night', 'line', 'mine', 'nice', 'light', '9', 'lion', 'lying'],
+          'kilograms': [
+            'kilogram', 'kilos', 'kilo', 'grams', 'gram', 'program', 'programs', 'telegram',
+            'kilogrand', 'kilogrants', 'killograms', 'killogram', 'holograms', 'hologram',
+            'kilometers', 'kilometer', 'childrens', 'children', 'kilobytes'
+          ],
+          'light': ['like', 'lie', 'right', 'night', 'white', 'life', 'lite', 'line', 'fly'], 
+          'banana': ['panana', 'bandana', 'vanilla', 'bananas'],
+          'apple': ['app', 'up', 'pull', 'abou', 'apples'],
+          'yellow': ['hello', 'yell'],
+          'green': ['ring', 'dream', 'clean', 'great', 'read'],
+          'blue': ['boo', 'glue', 'blow', 'bull'],
+          'the': ['a', 'that', 'this', 'da', 'de']
+        };
+
+        expectedWords.forEach(ew => {
+          let found = false;
+          for (let sw of spokenWords) {
+            if (sw === ew) { found = true; break; }
+            if (ew.length >= 4 && sw.includes(ew)) { found = true; break; }
+            if (aliases[ew] && aliases[ew].includes(sw)) { found = true; break; }
+            if (ew.length >= 4) {
+              const distance = getEditDistance(sw, ew);
+              const similarity = 1 - (distance / Math.max(sw.length, ew.length));
+              if (similarity >= 0.75) { found = true; break; }
+            }
+          }
+          if (found) matchCount++;
+        });
+
+        return matchCount === expectedWords.length;
+      };
+
+      const handleSuccess = () => {
+        const { isHelpMode, helpCount, streak } = stateRef.current;
+        if (isHelpMode) {
+          const newCount = helpCount + 1;
+          setHelpCount(newCount);
+          playDing();
+          if (newCount >= 3) {
+            triggerAttack(2); 
+          } else {
+            setFeedback('help_progress');
+            setTranscript('');
+            transcriptRef.current = '';
+          }
+        } else {
+          const comboBonus = streak * 1; 
+          const points = 10 + comboBonus; 
+          setStreak(s => s + 1);
+          triggerAttack(points);
+        }
+      };
+
+      const handleFailure = () => {
+        setFeedback('incorrect');
+      };
+
+      useEffect(() => {
+        if (gameState !== 'playing') return; 
+
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (SpeechRecognition) {
+          const recognition = new SpeechRecognition();
+          recognition.lang = 'en-US';
+          recognition.interimResults = true;
+          recognition.continuous = true; 
+          recognition.maxAlternatives = 1;
+
+          recognition.onstart = () => { 
+            setIsListening(true); 
+            setSpeechError(''); 
+            isMatchedRef.current = false;
+            transcriptRef.current = '';
+          };
+
+          recognition.onresult = (event) => {
+            if (isMatchedRef.current) return;
+            let currentTranscript = Array.from(event.results).map(result => result[0].transcript).join('');
+            currentTranscript = currentTranscript.replace(/\bkgs?\b/gi, 'kilograms').replace(/(\d)\s*kgs?/gi, '$1 kilograms');
+
+            setTranscript(currentTranscript);
+            transcriptRef.current = currentTranscript;
+
+            const { currentIndex, gameQuestions } = stateRef.current;
+            if (gameQuestions.length === 0) return;
+
+            if (evaluateMatch(currentTranscript, gameQuestions[currentIndex].expectedAnswer)) {
+              isMatchedRef.current = true; 
+              recognition.stop();
+              handleSuccess();
+            }
+          };
+
+          recognition.onerror = (event) => {
+            if (event.error !== 'aborted') {
+              setIsListening(false);
+              setSpeechError(`通訊干擾: ${event.error}。請重新點擊麥克風。`);
+            }
+          };
+
+          recognition.onend = () => {
+            setIsListening(false);
+            const { currentIndex, gameQuestions } = stateRef.current;
+            if (isMatchedRef.current) return;
+            if (transcriptRef.current && !evaluateMatch(transcriptRef.current, gameQuestions[currentIndex].expectedAnswer)) {
+              handleFailure();
+            }
+          };
+          
+          recognitionRef.current = recognition;
+        }
+      }, [gameState]);
+
+      const triggerAttack = (points) => {
+        setFeedback('correct');
+        setIsAttacking(true); 
+        setScore(s => s + points);
+        setAddedScore(points);
+        playLaserSound();
+        setTimeout(() => { setIsAttacking(false); }, 800);
+      };
+
+      // 🌟 Safari 終極破解：遊戲畫面的原生事件綁定
+      useEffect(() => {
+        const btn = gameMicBtnRef.current;
+        if (gameState === 'playing' && btn) {
+          const handleNativePlay = (e) => {
+            e.preventDefault();
+            if (stateRef.current.feedback === 'correct') return;
+            
+            if (stateRef.current.isListening) {
+              recognitionRef.current?.stop(); 
+            } else {
+              // 戰鬥畫面中，因為前面檢測已經拿到權限，這裡直接啟動即可
+              try {
+                if (recognitionRef.current) {
+                  recognitionRef.current.start();
+                }
+                setFeedback(stateRef.current.isHelpMode ? 'help_progress' : 'idle');
+                setTranscript('');
+                transcriptRef.current = '';
+                isMatchedRef.current = false;
+              } catch (err) { 
+                console.error("麥克風啟動失敗", err); 
+              }
+            }
+          };
+
+          btn.addEventListener('click', handleNativePlay);
+          btn.addEventListener('touchstart', handleNativePlay, {passive: false});
+          
+          return () => {
+            btn.removeEventListener('click', handleNativePlay);
+            btn.removeEventListener('touchstart', handleNativePlay);
+          };
+        }
+      }, [gameState]);
+
+      const handleHelp = () => {
+        setIsHelpMode(true);
+        setHelpCount(0);
+        setStreak(0);
+        setFeedback('help_progress');
+        setTranscript('');
+        speakText(gameQuestions[currentIndex].expectedAnswer, true);
+      };
+
+      const speakText = (text, slow = false) => {
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = 'en-US';
+        if (slow) utterance.rate = 0.85; 
+        window.speechSynthesis.speak(utterance);
+      };
+
+      const playDing = () => {
+        try {
+          const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.connect(gain); gain.connect(audioCtx.destination);
+          osc.type = 'triangle'; osc.frequency.setValueAtTime(1000, audioCtx.currentTime);
+          gain.gain.setValueAtTime(0.1, audioCtx.currentTime); gain.gain.exponentialRampToValueAtTime(0.00001, audioCtx.currentTime + 0.1);
+          osc.start(); osc.stop(audioCtx.currentTime + 0.1);
+        } catch (e) {}
+      };
+
+      const playLaserSound = () => {
+        try {
+          const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.connect(gain); gain.connect(audioCtx.destination);
+          osc.type = 'square'; osc.frequency.setValueAtTime(800, audioCtx.currentTime); osc.frequency.exponentialRampToValueAtTime(100, audioCtx.currentTime + 0.3); 
+          gain.gain.setValueAtTime(0.1, audioCtx.currentTime); gain.gain.exponentialRampToValueAtTime(0.00001, audioCtx.currentTime + 0.3);
+          osc.start(); osc.stop(audioCtx.currentTime + 0.3);
+        } catch (e) {}
+      };
+
+      const nextQuestion = () => {
+        if (currentIndex < gameQuestions.length - 1) { setCurrentIndex(currentIndex + 1); resetTurn(); } 
+        else { setGameState('end'); }
+      };
+
+      const t = THEMES[activeLevel];
+
+      const Background = ({ bgClass }) => (
+        <div className="fixed inset-0 -z-10 pointer-events-none">
+          <div className={`absolute inset-0 bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] ${bgClass} via-slate-950 to-black transition-colors duration-1000`}></div>
+          <div className="absolute inset-0 opacity-20 bg-[url('https://www.transparenttextures.com/patterns/hexellence.png')]"></div>
+        </div>
+      );
+
+      // ==============================
+      // 1. 首頁大廳
+      // ==============================
+      if (gameState === 'start') {
+        return (
+          <div className="fixed inset-0 w-full h-full text-slate-100 font-sans overflow-x-hidden overflow-y-auto">
+            <Background bgClass="from-indigo-900/40" />
+            
+            <div className="min-h-full w-full flex flex-col items-center justify-start p-4 md:p-8">
+              <div className="flex-1 w-full"></div>
+              <div className="relative z-10 flex flex-col w-full max-w-6xl bg-slate-900/80 backdrop-blur-md border-2 border-indigo-500/30 rounded-2xl md:rounded-3xl p-4 md:p-8 shadow-[0_0_60px_rgba(79,70,229,0.2)] shrink-0 my-8">
+                
+                <div className="flex-none flex flex-col items-center mb-4 md:mb-6 shrink-0">
+                  <h1 className="text-3xl md:text-5xl font-black text-center text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-yellow-400 to-orange-500 mb-2 tracking-widest drop-shadow-[0_0_15px_rgba(251,191,36,0.4)] uppercase">
+                    重量戰記
+                  </h1>
+                  <input
+                    type="text"
+                    placeholder="輸入守護者代號..."
+                    className="w-full max-w-[250px] md:max-w-sm px-3 py-2 md:py-3 bg-slate-950/80 border-2 border-indigo-900/50 rounded-lg text-center text-sm md:text-lg text-indigo-100 placeholder-slate-500 focus:border-indigo-400 focus:ring-2 focus:ring-indigo-400/50 outline-none transition-all font-bold uppercase tracking-widest shadow-inner mt-2"
+                    value={playerName}
+                    onChange={(e) => setPlayerName(e.target.value)}
+                  />
+                </div>
+
+                <div className="flex flex-col sm:flex-row gap-4 md:gap-6 w-full">
+                  <div className="flex-1 bg-slate-900/60 backdrop-blur-sm border-2 border-slate-700 hover:border-red-500 hover:bg-red-950/30 transition-all duration-300 rounded-xl md:rounded-2xl p-4 md:p-6 flex flex-col items-center text-center shadow-lg group shrink-0">
+                    <div className="relative w-16 h-16 md:w-24 md:h-24 mb-3 md:mb-5 shrink-0 flex items-center justify-center">
+                      <div className="absolute inset-0 bg-red-600 rounded-full blur-xl opacity-0 group-hover:opacity-40 transition-opacity duration-300 group-hover:animate-pulse"></div>
+                      <i className="ph-fill ph-fire absolute text-orange-500 opacity-60 group-hover:animate-pulse text-5xl md:text-7xl leading-none transition-all"></i>
+                      <i className="ph-fill ph-skull text-red-500 drop-shadow-[0_0_10px_rgba(239,68,68,0.5)] group-hover:drop-shadow-[0_0_20px_red] relative z-10 text-5xl md:text-7xl leading-none transition-all"></i>
+                    </div>
+                    <h2 className="text-base sm:text-lg md:text-2xl font-black text-red-400 mb-3 whitespace-nowrap shrink-0 group-hover:text-red-300 transition-colors">Level 1: 重力魔王</h2>
+                    
+                    <div className="w-full bg-slate-950/50 border border-slate-800 group-hover:border-red-900/50 rounded-lg p-3 md:p-4 mb-4 text-slate-300 text-xs md:text-sm leading-relaxed text-left space-y-2 shadow-inner transition-colors">
+                      <p className="flex items-start gap-2"><span className="text-red-400 shrink-0 text-sm md:text-base">🎯</span><span>任務：分辨物品輕重</span></p>
+                      <p className="flex items-start gap-2"><span className="text-red-400 shrink-0 text-sm md:text-base">🎙️</span><span>操作：點擊唸出句子</span></p>
+                      <p className="flex items-start gap-2"><span className="text-red-400 shrink-0 text-sm md:text-base">⚡</span><span>計分：發音準扣血多</span></p>
+                      <p className="flex items-start gap-2"><span className="text-red-400 shrink-0 text-sm md:text-base">🆘</span><span>注意：支援傷害微弱</span></p>
+                    </div>
+
+                    <button onClick={() => selectLevelAndTest(1)} className="mt-auto w-full bg-slate-800 hover:bg-red-600 text-slate-300 hover:text-white font-bold py-2.5 md:py-3.5 rounded-lg flex items-center justify-center gap-2 transition-all active:scale-95 border border-slate-600 hover:border-red-400/50 uppercase tracking-widest text-xs md:text-sm group-hover:bg-red-700 group-hover:text-white shrink-0">
+                      <i className="ph-fill ph-sword text-sm md:text-lg"></i> 挑戰第一關
+                    </button>
+                  </div>
+
+                  <div className={`flex-1 bg-slate-900/60 backdrop-blur-sm border-2 ${isLevel2Unlocked ? 'border-slate-700 hover:border-fuchsia-500 hover:bg-fuchsia-950/30' : 'border-slate-800/80 opacity-90'} transition-all duration-300 rounded-xl md:rounded-2xl p-4 md:p-6 flex flex-col items-center text-center shadow-lg group relative overflow-hidden shrink-0`}>
+                    {!isLevel2Unlocked && (
+                      <div className="absolute inset-0 bg-black/70 backdrop-blur-sm z-30 flex flex-col items-center justify-center p-4">
+                        <i className="ph-fill ph-lock-key text-4xl md:text-6xl text-slate-500 mb-3 drop-shadow-md shrink-0"></i>
+                        <p className="text-amber-400 font-bold text-xs md:text-sm tracking-widest bg-slate-900/90 px-4 py-3 rounded-lg border border-amber-900/50 shadow-lg text-center shrink-0">
+                          完美擊敗魔王解鎖<br/><span className="text-slate-400 text-[10px] md:text-xs block mt-1">(達到 145 分)</span>
+                        </p>
+                      </div>
+                    )}
+                    <div className="relative w-16 h-16 md:w-24 md:h-24 mb-3 md:mb-5 shrink-0 flex items-center justify-center">
+                      <div className="absolute inset-0 bg-fuchsia-600 rounded-full blur-xl opacity-0 group-hover:opacity-40 transition-opacity duration-300 group-hover:animate-pulse"></div>
+                      <i className="ph-fill ph-fire absolute text-rose-500 opacity-60 group-hover:animate-pulse text-5xl md:text-7xl leading-none transition-all"></i>
+                      <i className="ph-fill ph-alien text-fuchsia-500 drop-shadow-[0_0_10px_rgba(217,70,239,0.5)] group-hover:drop-shadow-[0_0_20px_fuchsia] relative z-10 text-5xl md:text-7xl leading-none transition-all"></i>
+                    </div>
+                    <h2 className={`text-base sm:text-lg md:text-2xl font-black shrink-0 ${isLevel2Unlocked ? 'text-fuchsia-400 group-hover:text-fuchsia-300' : 'text-slate-500'} mb-3 whitespace-nowrap transition-colors`}>Level 2: 質量霸主</h2>
+                    <div className={`w-full ${isLevel2Unlocked ? 'bg-slate-950/50 border-slate-800 group-hover:border-fuchsia-900/50' : 'bg-slate-900/50 border-slate-800'} border rounded-lg p-3 md:p-4 mb-4 text-slate-300 text-xs md:text-sm leading-relaxed text-left space-y-2 shadow-inner transition-colors`}>
+                      <p className="flex items-start gap-2"><span className={`${isLevel2Unlocked ? 'text-fuchsia-400' : 'text-slate-500'} shrink-0 text-sm md:text-base`}>🎯</span><span>任務：精準答公斤數</span></p>
+                      <p className="flex items-start gap-2"><span className={`${isLevel2Unlocked ? 'text-fuchsia-400' : 'text-slate-500'} shrink-0 text-sm md:text-base`}>🎙️</span><span>操作：點擊唸出句子</span></p>
+                      <p className="flex items-start gap-2"><span className={`${isLevel2Unlocked ? 'text-fuchsia-400' : 'text-slate-500'} shrink-0 text-sm md:text-base`}>⚡</span><span>計分：連擊累積高傷</span></p>
+                      <p className="flex items-start gap-2"><span className={`${isLevel2Unlocked ? 'text-fuchsia-400' : 'text-slate-500'} shrink-0 text-sm md:text-base`}>⚠️</span><span>警告：限求救一次！</span></p>
+                    </div>
+                    <button onClick={() => selectLevelAndTest(2)} disabled={!isLevel2Unlocked} className={`mt-auto w-full font-bold py-2.5 md:py-3.5 rounded-lg flex items-center justify-center gap-2 transition-all uppercase tracking-widest text-xs md:text-sm shrink-0 ${isLevel2Unlocked ? 'bg-slate-800 hover:bg-fuchsia-600 text-slate-300 hover:text-white active:scale-95 border border-slate-600 hover:border-fuchsia-400/50 group-hover:bg-fuchsia-700 group-hover:text-white' : 'bg-slate-800 text-slate-500 border border-slate-700 cursor-not-allowed'}`}>
+                      <i className={isLevel2Unlocked ? "ph-fill ph-sword text-sm md:text-lg" : "ph-fill ph-lock-key text-sm md:text-lg"}></i> 
+                      {isLevel2Unlocked ? '挑戰第二關' : '關卡鎖定'}
+                    </button>
+                  </div>
+                </div>
+
+                {isGameCleared && (
+                  <div className="mt-6 flex justify-center w-full shrink-0">
+                    <button onClick={() => setGameState('grand_finale')} className="bg-yellow-600/90 hover:bg-yellow-500 text-slate-900 font-bold py-3 px-6 rounded-full flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(251,191,36,0.6)] animate-pulse w-full max-w-sm">
+                      <i className="ph-fill ph-medal text-xl md:text-2xl"></i> <span className="text-sm md:text-base">領取宇宙榮耀</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+              <div className="flex-1 w-full"></div>
+            </div>
+          </div>
+        );
+      }
+
+      // ==============================
+      // 1.5 麥克風檢測畫面
+      // ==============================
+      if (gameState === 'mic_test') {
+        return (
+          <div className="fixed inset-0 w-full h-full text-slate-100 font-sans overflow-x-hidden overflow-y-auto">
+            <Background bgClass="from-cyan-900/20" />
+            <div className="min-h-full w-full flex flex-col items-center justify-start p-4 md:p-8">
+              <div className="flex-1 w-full"></div>
+              <div className="relative z-10 flex flex-col items-center w-full max-w-2xl bg-slate-900/90 backdrop-blur-md border-2 border-cyan-900/50 rounded-3xl p-6 md:p-10 shadow-[0_0_50px_rgba(34,211,238,0.15)] animate-fade-in shrink-0 my-8">
+                <div className="w-16 h-16 md:w-20 md:h-20 bg-cyan-900/30 rounded-full flex items-center justify-center mb-4 border border-cyan-500/50 shadow-[0_0_20px_rgba(34,211,238,0.2)] shrink-0">
+                  <i className="ph-fill ph-radar text-4xl md:text-5xl text-cyan-400"></i>
+                </div>
+                <h2 className="text-xl md:text-3xl font-black text-white mb-2 tracking-widest uppercase flex items-center gap-2 shrink-0">雷達通訊檢測</h2>
+                <p className="text-cyan-200/70 text-xs md:text-sm font-mono mb-6 text-center shrink-0">SYSTEM CHECK FOR: [{playerName.toUpperCase()}] / TARGET: {t.title}</p>
+                <div className="w-full bg-black/50 border border-slate-700 rounded-xl p-4 md:p-6 mb-6 flex flex-col items-center justify-center min-h-[140px] relative overflow-hidden shrink-0">
+                  {testStatus === 'idle' && <p className="text-slate-400 text-sm md:text-base text-center leading-relaxed font-bold">進入戰場前，必須確認你的語音連線。<br/>請點擊下方按鈕，並<span className="text-cyan-400">隨意說一句話</span>來測試。</p>}
+                  {testStatus === 'testing' && <div className="flex flex-col items-center"><div className="w-12 h-12 relative mb-2"><div className="absolute inset-0 border-2 border-cyan-500 rounded-full animate-ping opacity-50"></div><i className="ph-fill ph-microphone text-3xl text-cyan-400 absolute inset-0 flex items-center justify-center"></i></div><p className="text-cyan-300 text-xs md:text-sm font-mono animate-pulse">連線中... 請說話...</p></div>}
+                  {testStatus === 'success' && <div className="flex flex-col items-center animate-bounce-short w-full"><i className="ph-fill ph-check-circle text-4xl text-emerald-400 mb-2 drop-shadow-[0_0_10px_rgba(52,211,153,0.5)]"></i><p className="text-emerald-400 font-bold mb-1">通訊設備運作正常！</p><p className="text-emerald-200/70 text-xs italic bg-emerald-900/30 px-3 py-1 rounded truncate max-w-[90%]">"系統聽到：{transcript}"</p></div>}
+                  {testStatus === 'error' && <div className="flex flex-col items-center text-center animate-shake w-full px-2"><i className="ph-fill ph-warning-circle text-4xl text-red-500 mb-2"></i><p className="text-red-400 font-bold text-sm md:text-base mb-1">無法建立連線</p><p className="text-red-300/70 text-xs md:text-sm bg-red-900/30 px-3 py-2 rounded mb-4">{speechError}</p></div>}
+                </div>
+                {testStatus === 'success' ? <button onClick={enterGame} className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-black py-4 rounded-xl shadow-[0_0_20px_rgba(16,185,129,0.4)] flex items-center justify-center gap-2 text-lg md:text-xl transition-all active:scale-95 border border-emerald-400/50 uppercase tracking-widest shrink-0"><i className="ph-fill ph-sword text-2xl"></i> 正式進入 {t.title} 戰場</button> : <button ref={testMicBtnRef} disabled={testStatus === 'testing'} className={`w-full font-black py-4 rounded-xl flex items-center justify-center gap-2 text-lg md:text-xl transition-all uppercase tracking-widest shrink-0 ${testStatus === 'testing' ? 'bg-slate-800 text-slate-500 border border-slate-700 cursor-not-allowed' : 'bg-cyan-700 hover:bg-cyan-600 text-white shadow-[0_0_20px_rgba(14,165,233,0.3)] active:scale-95 border border-cyan-400/50'}`}><i className="ph-bold ph-microphone-stage text-2xl"></i> {testStatus === 'error' ? '重新檢測' : '啟動麥克風測試'}</button>}
+              </div>
+              <div className="flex-1 w-full"></div>
+            </div>
+          </div>
+        );
+      }
+
+      // ==============================
+      // 2. 結算畫面
+      // ==============================
+      if (gameState === 'end') {
+        const isPerfect = score >= t.maxHp;
+        return (
+          <div className="fixed inset-0 w-full h-full text-slate-100 font-sans overflow-x-hidden overflow-y-auto">
+            <Background bgClass={isPerfect ? t.perfectGlow : 'from-slate-900/60'} />
+            <div className="min-h-full w-full flex flex-col items-center justify-start p-4 md:p-8">
+              <div className="flex-1 w-full"></div>
+              <div className={`relative z-10 flex flex-col md:flex-row items-center justify-center w-full max-w-5xl bg-slate-900/80 backdrop-blur-md border-2 ${isPerfect ? 'border-yellow-600/50' : 'border-slate-700'} rounded-2xl md:rounded-3xl p-5 md:p-8 shadow-[0_0_50px_rgba(${isPerfect ? '234,179,8,0.2' : '255,255,255,0.05'})] gap-6 md:gap-10 shrink-0 my-8`}>
+                <div className="flex-none w-full md:w-5/12 flex flex-col items-center justify-center relative shrink-0 py-4">
+                  {isPerfect ? (
+                    <div className="relative w-32 h-32 md:w-48 md:h-48 flex flex-col items-center justify-center shrink-0">
+                      <div className="absolute inset-0 bg-yellow-500 rounded-full blur-2xl opacity-20 animate-pulse"></div>
+                      <div className="relative flex items-center justify-center"><i className={`ph-fill ${t.bossIcon} text-slate-600 rotate-12 drop-shadow-md relative z-10 text-[80px] md:text-[120px] leading-none`}></i><div className="absolute top-[40%] left-[25%] w-1.5 h-3 md:w-2 md:h-4 bg-cyan-400 rounded-full animate-tear z-20"></div><div className="absolute top-[45%] right-[25%] w-1.5 h-3 md:w-2 md:h-4 bg-cyan-400 rounded-full animate-tear-delayed z-20"></div></div>
+                      <div className="mt-4 bg-slate-800/90 border border-slate-600 px-3 py-2 rounded-lg relative z-30 transform -rotate-3 shadow-lg flex items-center gap-2 shrink-0"><span className="text-base md:text-lg">😭</span><p className="text-slate-300 text-xs md:text-sm font-bold whitespace-nowrap">不！我的計畫...</p></div>
+                    </div>
+                  ) : (
+                    <div className="relative w-32 h-32 md:w-48 md:h-48 flex flex-col items-center justify-center shrink-0">
+                      <div className={`absolute inset-0 ${t.failBg} rounded-full blur-2xl opacity-30 animate-pulse`}></div>
+                      <i className={`ph-fill ${t.bossIcon} ${t.failIcon} opacity-60 relative z-10 animate-pulse text-[80px] md:text-[120px] leading-none flex items-center justify-center`}></i>
+                      <div className={`mt-6 ${t.errorBg} px-3 py-2 rounded-lg relative z-30 transform rotate-3 shadow-lg flex items-center gap-2 shrink-0`}><span className="text-base md:text-lg">😡</span><p className={`text-xs md:text-sm font-bold ${t.dmgColor} whitespace-nowrap`}>我還會回來的！</p></div>
+                    </div>
+                  )}
+                </div>
+                <div className="flex-none w-full md:w-7/12 flex flex-col justify-center">
+                  <div className="flex flex-col w-full">
+                    <div className="flex items-center gap-3 w-full shrink-0 mb-4"><i className={`ph-fill ph-trophy text-5xl md:text-6xl flex-shrink-0 ${isPerfect ? 'text-yellow-400' : 'text-slate-500'} drop-shadow-lg leading-none`}></i><div className="flex-1 min-w-0"><h2 className="text-lg md:text-3xl font-black text-white mb-1 tracking-wider uppercase whitespace-nowrap truncate shrink-0">{isPerfect ? `${t.bossName.split(' ')[0]}徹底消滅！` : `${t.bossName.split(' ')[0]}已撤退！`}</h2><p className="text-yellow-400 font-bold text-[10px] md:text-sm tracking-widest truncate">守護者 {playerName} 的 {t.title} 戰報</p></div></div>
+                    <div className="bg-black/60 rounded-2xl p-4 md:p-6 border border-yellow-900/50 shadow-inner flex flex-col shrink-0 mb-5"><p className="text-[10px] md:text-xs font-bold text-slate-500 uppercase tracking-widest mb-1 shrink-0">Total Damage</p><div className="flex items-baseline gap-2 shrink-0"><p className={`text-5xl md:text-6xl font-black ${isPerfect ? 'text-yellow-500 drop-shadow-[0_0_15px_rgba(234,179,8,0.5)]' : 'text-slate-300 drop-shadow-md'}`}>{score}</p><span className="text-sm md:text-base font-bold text-slate-600">/ {t.maxHp}</span></div><div className={`mt-4 p-3 md:p-4 rounded-xl border ${isPerfect ? 'bg-yellow-900/20 border-yellow-500/30 text-yellow-200' : 'bg-slate-800/50 border-slate-700 text-slate-400'} shrink-0`}><p className="text-xs md:text-sm leading-relaxed font-medium">{isPerfect ? t.successMsg : t.failMsg}</p></div></div>
+                    <div className="flex flex-col gap-3 w-full shrink-0">
+                      {isPerfect && activeLevel === 1 && <button onClick={() => { setIsLevel2Unlocked(true); try { localStorage.setItem('starScale_level2', 'unlocked'); } catch (e) {} setActiveLevel(2); setGameState('mic_test'); setTestStatus('idle'); setTranscript(''); setSpeechError(''); }} className="w-full bg-fuchsia-700 hover:bg-fuchsia-600 text-white font-black py-3.5 md:py-4 rounded-xl flex items-center justify-center gap-2 text-sm md:text-base transition-transform active:scale-95 border border-fuchsia-500 uppercase tracking-widest shrink-0 shadow-[0_0_15px_rgba(217,70,239,0.4)]"><i className="ph-fill ph-rocket-launch text-lg md:text-xl"></i> 乘勝追擊：挑戰第二關</button>}
+                      {isPerfect && activeLevel === 2 && <button onClick={() => setGameState('grand_finale')} className="w-full bg-amber-600 hover:bg-amber-500 text-slate-900 font-black py-3.5 md:py-4 rounded-xl flex items-center justify-center gap-2 text-sm md:text-base transition-transform active:scale-95 border border-amber-400 uppercase tracking-widest shrink-0 shadow-[0_0_15px_rgba(251,191,36,0.6)] animate-pulse">🌟 領取宇宙守護者榮耀</button>}
+                      <button onClick={() => setGameState('start')} className="w-full bg-slate-800 hover:bg-slate-700 text-white font-black py-3.5 md:py-4 rounded-xl flex items-center justify-center gap-2 text-sm md:text-base transition-transform active:scale-95 border border-slate-600 uppercase tracking-widest shrink-0">返回總部大廳</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div className="flex-1 w-full"></div>
+            </div>
+          </div>
+        );
+      }
+
+      // ==============================
+      // 2.5 全破關
+      // ==============================
+      if (gameState === 'grand_finale') {
+        return (
+          <div className="fixed inset-0 w-full h-full text-slate-100 font-sans overflow-x-hidden overflow-y-auto">
+            <Background bgClass="from-yellow-900/40 via-slate-900 to-black" />
+            <div className="min-h-full w-full flex flex-col items-center justify-start p-4 md:p-8">
+              <div className="flex-1 w-full"></div>
+              <div className="relative z-10 flex flex-col items-center justify-center w-full max-w-4xl bg-slate-900/90 backdrop-blur-md border-2 border-yellow-500/50 rounded-3xl p-8 md:p-12 shadow-[0_0_80px_rgba(251,191,36,0.3)] text-center animate-fade-in shrink-0 my-8">
+                <i className="ph-fill ph-medal text-[100px] md:text-[140px] text-yellow-400 mb-6 drop-shadow-[0_0_30px_rgba(251,191,36,0.8)] animate-bounce-short leading-none shrink-0"></i>
+                <h1 className="text-3xl md:text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-yellow-200 via-amber-400 to-yellow-600 mb-4 tracking-widest uppercase drop-shadow-lg shrink-0">宇宙和平守護者</h1>
+                <p className="text-yellow-200 text-sm md:text-lg font-bold mb-8 tracking-widest bg-yellow-900/30 px-5 py-2.5 rounded-full border border-yellow-700/50 shrink-0">恭喜 {playerName}！你已成功討伐魔王與霸主！</p>
+                <div className="bg-black/50 border border-yellow-700/50 rounded-xl p-5 md:p-8 mb-8 w-full max-w-2xl text-slate-300 text-xs md:text-base leading-relaxed shadow-inner shrink-0">你的卓越發音與完美連擊，讓星際天平再次恢復了平衡。<br/>全宇宙的重量與質量都因為你的智慧而井然有序。<br/><span className="text-amber-400 font-bold block mt-3 text-sm md:text-lg">星際聯邦在此授予你最高榮譽勳章！</span></div>
+                <button onClick={() => setGameState('start')} className="bg-yellow-600 hover:bg-yellow-500 text-slate-900 font-black py-4 px-10 md:px-14 rounded-xl transition-all active:scale-95 shadow-[0_0_20px_rgba(251,191,36,0.4)] text-sm md:text-lg uppercase tracking-widest border-2 border-yellow-300 shrink-0">帶著榮耀返回大廳</button>
+              </div>
+              <div className="flex-1 w-full"></div>
+            </div>
+          </div>
+        );
+      }
+
+      // ==============================
+      // 3. 遊戲戰鬥畫面
+      // ==============================
+      const currentQ = gameQuestions[currentIndex];
+      const currentBossHp = Math.max(0, t.maxHp - score);
+      const bossHpPercent = (currentBossHp / t.maxHp) * 100;
+
+      return (
+        <div className="fixed inset-0 w-full h-full bg-black text-slate-200 font-sans flex flex-col overflow-hidden">
+          <Background bgClass={t.bgRadial} />
+          <header className={`flex-none w-full bg-slate-900 border-b-2 ${t.headerBorder} relative z-20 flex flex-col justify-center px-3 py-1 md:px-4 md:py-2 h-[12%] md:h-[20vh] min-h-[70px] md:min-h-[120px]`}>
+            {isAttacking && <div className={`absolute inset-0 ${t.bossGlow} opacity-20 animate-pulse pointer-events-none`}></div>}
+            <div className="max-w-4xl mx-auto w-full flex flex-col justify-center h-full gap-1 md:gap-2">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2 md:gap-3">
+                  <div className={`relative flex items-center justify-center ${isAttacking ? 'animate-shake' : ''}`}>
+                    <div className={`absolute inset-0 ${t.bossGlow} rounded-full blur-xl opacity-50`}></div>
+                    <i className={`ph-fill ${t.bossIcon} relative z-10 ${isAttacking ? 'text-white' : t.bossIconColor} ${t.bossIconDropShadow} transition-colors text-3xl md:text-6xl leading-none flex items-center justify-center`}></i>
+                    <i className={`ph-fill ph-fire absolute w-full h-full ${t.bossFireColor} opacity-60 animate-pulse z-0 text-4xl md:text-7xl leading-none flex items-center justify-center`}></i>
+                  </div>
+                  <div className="flex flex-col">
+                    <span className={`font-black ${t.bossNameColor} tracking-widest text-[10px] md:text-lg uppercase drop-shadow-md`}>{t.bossName}</span>
+                    <span className={`text-[8px] md:text-xs ${t.bossHpColor} font-mono`}>ENERGY: {currentBossHp} / {t.maxHp}</span>
+                  </div>
+                </div>
+                <div className="flex flex-col items-end">
+                  {streak > 1 && <div className="text-yellow-400 font-black animate-pulse text-[8px] md:text-xs tracking-widest mb-0 md:mb-1 flex items-center gap-1"><i className="ph-fill ph-fire text-[8px] md:text-xs"></i> {streak} COMBO</div>}
+                  <div className={`bg-black/60 px-2 py-1 md:px-3 md:py-2 rounded border ${t.headerBorder} flex items-center gap-1 md:gap-2 relative`}>
+                    <span className="text-slate-500 text-[8px] md:text-xs font-bold">DMG</span><span className="font-black text-sm md:text-2xl text-yellow-500 font-mono">{score}</span>
+                    {addedScore > 0 && <span className={`absolute -bottom-4 md:-bottom-6 right-0 ${t.dmgColor} font-black text-xs md:text-lg animate-float-up drop-shadow-md`}>+{addedScore}</span>}
+                  </div>
+                </div>
+              </div>
+              <div className="w-full h-2 md:h-6 bg-slate-950 rounded-full overflow-hidden border border-slate-800 relative shadow-inner">
+                <div className={`h-full transition-all duration-500 relative ${bossHpPercent > 50 ? t.hpBarHigh : t.hpBarLow}`} style={{ width: `${bossHpPercent}%` }}><div className="absolute top-0 left-0 right-0 h-[1px] md:h-2 bg-white/20"></div></div>
+              </div>
+            </div>
+          </header>
+
+          <main className="flex-1 flex flex-col md:flex-row w-full max-w-5xl mx-auto min-h-0 relative z-10 p-1 md:p-4 gap-1 md:gap-4">
+            {speechError && <div className="absolute top-2 md:top-4 left-1/2 -translate-x-1/2 w-[90%] max-w-md p-2 bg-red-900/80 border border-red-500 text-red-200 text-[10px] md:text-xs rounded-lg flex items-center gap-2 font-bold backdrop-blur-md z-50 shadow-xl"><i className="ph-fill ph-shield-warning text-base flex-shrink-0"></i><p className="truncate">{speechError}</p></div>}
+            
+            {/* 左側面板 */}
+            <div className="flex-1 flex flex-col bg-slate-900/80 border border-slate-800 rounded-lg md:rounded-xl overflow-hidden relative min-h-0 shadow-[0_0_20px_rgba(0,0,0,0.5)]">
+              <div className="absolute top-0 left-0 w-4 h-4 md:w-6 md:h-6 border-t-2 border-l-2 border-cyan-800 m-1 md:m-2"></div><div className="absolute top-0 right-0 w-4 h-4 md:w-6 md:h-6 border-t-2 border-r-2 border-cyan-800 m-1 md:m-2"></div>
+              <div className="flex justify-between items-center p-1 px-2 md:p-3 bg-black/40 border-b border-slate-800">
+                <span className="text-[8px] md:text-xs font-mono text-cyan-600 uppercase tracking-widest flex items-center gap-1"><i className="ph-bold ph-crosshair text-[10px] md:text-base"></i> Target [{currentIndex + 1}/{gameQuestions.length}]</span>
+                {!isHelpMode && feedback !== 'correct' && <button onClick={handleHelp} className="bg-purple-900/50 hover:bg-purple-800/80 text-purple-300 px-2 py-0.5 md:py-1 rounded text-[8px] md:text-[10px] font-bold border border-purple-500/50 flex items-center gap-1 uppercase tracking-widest transition-colors"><i className="ph-fill ph-lightning text-[10px] md:text-sm"></i> 支援</button>}
+              </div>
+              <div className="flex-1 flex items-center justify-center p-1 md:p-4 min-h-0 relative">
+                <div className={`relative w-full h-full flex items-center justify-center ${isAttacking ? 'animate-shake filter brightness-150 contrast-125' : ''}`}><img src={currentQ.image} alt="Target visual" className="max-w-full max-h-full object-contain bg-slate-200 rounded-md md:rounded-lg shadow-md border md:border-2 border-cyan-900/50 p-1 relative z-10" /><div className="absolute inset-0 border border-dashed border-cyan-500/20 rounded-md md:rounded-lg pointer-events-none z-20 m-1 md:m-2"></div></div>
+              </div>
+              <div className="flex items-center justify-center gap-2 p-1 md:p-4 bg-black/60 border-t border-slate-800 h-[35px] md:h-[80px] shrink-0">
+                <h2 className="text-xs md:text-2xl font-black text-white text-center drop-shadow-md truncate">{currentQ.question}</h2>
+                <button onClick={() => speakText(currentQ.question)} className="p-1 md:p-2 bg-slate-800 text-cyan-500 rounded flex-shrink-0 hover:bg-slate-700 transition-colors border border-slate-700"><i className="ph-fill ph-speaker-high text-xs md:text-xl"></i></button>
+              </div>
+            </div>
+
+            {/* 右側面板 */}
+            <div className="flex-1 flex flex-col bg-slate-900/80 border border-slate-800 rounded-lg md:rounded-xl overflow-hidden relative min-h-0 p-2 md:p-4 justify-between">
+              <div className="h-[25px] md:h-[60px] w-full flex items-center justify-center shrink-0">
+                {isHelpMode && feedback !== 'correct' ? <div className="w-full text-center animate-fade-in bg-purple-900/20 border border-purple-500/30 rounded p-1 md:p-2"><p className="text-purple-400 font-bold text-[8px] md:text-xs mb-0 md:mb-1">⚡ 充能模式：請覆誦 <span className="text-white">3</span> 遍</p><div className="flex justify-center gap-1 md:gap-2">{[1, 2, 3].map((starIdx) => (<i key={starIdx} className={`ph-fill ph-sparkle text-xs md:text-2xl transition-all ${helpCount >= starIdx ? 'text-cyan-400 scale-110' : 'text-slate-700'}`}></i>))}</div></div> : <p className="text-[10px] md:text-sm font-bold text-slate-500 tracking-widest uppercase">{isListening ? '>> 正在詠唱魔法 <<' : (feedback === 'correct' ? '' : '準備發動攻擊')}</p>}
+              </div>
+              <div className="flex-1 flex items-center justify-center min-h-0 py-1 md:py-2">
+                <button ref={gameMicBtnRef} className={`relative group w-16 h-16 md:w-32 md:h-32 rounded-full flex items-center justify-center transition-all duration-300 shadow-xl border-2 md:border-4 shrink-0 ${isListening ? t.micBgListen : feedback === 'correct' ? 'bg-emerald-800 border-emerald-600 scale-95 opacity-80 cursor-not-allowed' : t.micBgIdle}`} disabled={feedback === 'correct'}>
+                  {isListening ? <i className="ph-fill ph-microphone-slash text-2xl md:text-5xl text-white"></i> : <i className={`ph-fill ph-microphone text-2xl md:text-5xl ${feedback === 'correct' ? 'text-emerald-400' : t.micIconColor}`}></i>}
+                  {isListening && <div className={`absolute -inset-2 md:-inset-4 rounded-full border ${t.micPulseBorder} animate-[spin_3s_linear_infinite] border-dashed pointer-events-none`}></div>}
+                </button>
+              </div>
+              <div className="h-[60px] md:h-[100px] w-full flex flex-col gap-1 md:gap-2 shrink-0">
+                <div className={`flex-1 rounded p-1 md:p-2 text-center flex flex-col justify-center items-center border transition-all overflow-hidden ${transcript ? t.transcriptBg : 'bg-black/40 border-slate-800'}`}>
+                  {transcript ? <p className={`text-[10px] md:text-lg ${t.transcriptTextColor} font-bold italic truncate w-full px-1 md:px-2`}>"{transcript}"</p> : <p className="text-slate-600 text-[8px] md:text-xs font-mono uppercase">waiting for input...</p>}
+                </div>
+                <div className="h-[25px] md:h-[50px] w-full shrink-0">
+                  {feedback === 'correct' && <button onClick={nextQuestion} className="w-full h-full bg-emerald-700 hover:bg-emerald-600 text-white rounded font-bold flex items-center justify-center gap-1 transition-all active:scale-95 border border-emerald-500 tracking-widest text-[9px] md:text-sm uppercase animate-bounce-short"><i className="ph-fill ph-sword text-[10px] md:text-base"></i> 下一目標 <i className="ph-bold ph-caret-right text-[10px] md:text-base"></i></button>}
+                  {feedback === 'incorrect' && <div className={`w-full h-full flex items-center justify-center gap-1 text-[9px] md:text-sm font-bold animate-shake rounded border ${t.errorBg}`}><i className="ph-fill ph-shield-warning text-[10px] md:text-base"></i> 攻擊無效，請修正發音！</div>}
+                </div>
+              </div>
+            </div>
+          </main>
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
